@@ -10,11 +10,20 @@ I want Planly to answer those questions every morning and make time to practise 
 
 Tell Planly what you want to finish, your deadline, how long you think the work will take, and how important it is. Add your available hours and days off. Planly would set a measurable target for each week, then break it into tasks for today. When two goals compete for time, it would use their deadlines and priorities to decide what comes first.
 
-For example, here’s what I’d want to see on Wednesday morning.
+## Eat That Frog — what should I tackle first?
+
+I’d build [Brian Tracy’s *Eat That Frog* principles](https://www.briantracy.com/blog/time-management/productivity-tips/) into the way Planly chooses my first study session. My “frog” is the important task I’m most tempted to put off.
+
+1. **Plan the night before.** At the end of each day, Planly would suggest tomorrow’s frog and explain why it matters. I could swap it if my priorities changed.
+2. **Pick the task with the biggest impact.** Planly would ask, “What would you risk by putting this off?” If I keep avoiding two-pointer problems and need that technique for Friday’s target, one of those problems should come before an easy one I already know how to solve.
+3. **Make the first step concrete.** Planly would put one manageable task in my first study block and show just that task until I finish it or mark where I got stuck.
+
+Here’s what I’d want to see on Wednesday morning.
 
 > **This week** · Solve 20 array problems by Friday. You’ve finished 8 of 20.  
 > **Today** · You have 60 minutes.  
-> - [ ] Solve 4 array problems covering two pointers (40 min).
+> - [ ] **Today’s frog** · Solve the two-pointer problem I skipped yesterday. Find two numbers in a sorted array that add up to a given target (10 min).
+> - [ ] Solve 3 more two-pointer problems (30 min).
 > - [ ] Answer 3 revision questions on binary search (15 min).
 > - [ ] Write down one mistake to revisit (5 min).
 
@@ -27,6 +36,8 @@ Planly would count the two I finished and show exactly what changed.
 | Original | 4 problems | 4 problems |
 | Updated | 5 problems | 5 problems |
 | Extra time at 10 minutes per problem | 10 min | 10 min |
+
+On Wednesday evening, Planly would check which problems I missed. If I got stuck on the first one, Thursday’s frog could be to trace the pointer movements on a small example and then retry that problem. The retry would count as one of Thursday’s five problems.
 
 If Thursday is already full, Planly could suggest putting both extra problems on Friday. It should check my available time before moving anything and keep days off clear.
 
