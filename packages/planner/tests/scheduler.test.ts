@@ -18,7 +18,8 @@ test("40 + 40 leaves 20 minutes missing without moving the deadline", () => {
   assert.deepEqual(plan.allocations.map(a => a.units), [4, 4]);
   assert.deepEqual(plan.forecasts[0], {
     goalId: "dsa", status: "shortfall", remainingMinutes: 100, shortfallMinutes: 20,
-    finishDate: null, recoveryOptions: [{ action: "add-time", minutes: 20 }]
+    finishDate: null, expectedFinish: null, daysAhead: null, risk: "insufficient-availability",
+    recoveryOptions: [{ action: "add-time", minutes: 20 }]
   });
   assert.deepEqual(input, impossible);
 });
@@ -71,8 +72,8 @@ test("reject malformed data and unsupported inputs", () => {
   assert.throws(() => buildPlan({ ...feasible, progress: [...feasible.progress, ...feasible.progress] }), /duplicate/);
   assert.throws(() => buildPlan({ ...feasible, progress: [{ taskId: "arrays", completedUnits: 21 }] }), /exceeds/);
   assert.throws(() => buildPlan({ ...competing, tasks: [
-    competing.tasks[0]!, { ...competing.tasks[1]!, minutesPerUnit: 20 }
-  ] }), /equal unit durations/);
+    competing.tasks[0]!, { ...competing.tasks[1]!, minutesPerUnit: 0 }
+  ] }), /Minutes per unit/);
 });
 
 test("all pairs of 0–100 minutes conserve work and respect daily budgets", () => {
