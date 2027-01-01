@@ -1,0 +1,54 @@
+"use client";
+import {useEffect,useState} from "react";
+import {label} from "../../lib/model.ts";
+import {dueCards,type Rating,type Card} from "../../lib/cards.ts";
+
+import {api,base} from "../../lib/api.ts";
+export default function Revision(){
+  const [cards,setCards]=useState<Card[]|null>(null);
+  const [date,setDate]=useState("");
+  const [open,setOpen]=useState(false);
+  const [message,setMessage]=useState("");
+  const [error,setError]=useState("");
+  const [busy,setBusy]=useState(false);
+  useEffect(()=>{
+    let live=true;
+    api.reviews().then(data=>{
+      if(live){setCards(data.cards);setDate(data.date)}
+    }).catch(err=>{if(live)setError(err.message)});
+    return ()=>{live=false};
+  },[]);
+  if(!cards)return <main>{error?<p role="alert">{error} <a href="/revision">Retry</a></p>:"Loading revision…"}</main>;
+  const due=dueCards(cards,date);
+  const current=due[0];
+  async function rate(rating:Rating){
+    if(!open||!current||busy||!cards)return;
+    setBusy(true);
+    try{
+      const reviewed=await api.attempt(current,date,rating,crypto.randomUUID());
+      setCards(cards.map(c=>c.id===current.id?reviewed:c));
+      setOpen(false);
+      setError("");
+      setMessage("Next review for "+current.topic+" · "+label(reviewed.due));
+    }catch(err){setError((err as Error).message)}
+    finally{setBusy(false)}
+  }
+  return <main>
+    <header><b>Planly</b><nav><a href="/today">Today</a><a aria-current="page" href="/revision">Revision</a></nav><small>{base?"Live":"Demo"}</small></header>
+    <div className="heading"><h1>Revision</h1><span>{label(date)} · {due.length} due</span></div>
+    {error&&<p role="alert">{error}</p>}
+    {message&&<p role="status">{message}</p>}
+    {current?<section className="hero">
+      <small>{current.topic} · {current.minutes} min</small>
+      <h2>{current.question}</h2>
+      {!open?<div className="actions"><button onClick={()=>setOpen(true)}>Reveal answer</button></div>:<>
+        <p>{current.answer}</p>
+        <div className="actions">
+          <button disabled={busy} onClick={()=>rate("got")}>Got it</button>
+          <button disabled={busy} onClick={()=>rate("partial")}>Partially</button>
+          <button disabled={busy} onClick={()=>rate("missed")}>Missed it</button>
+        </div>
+      </>}
+    </section>:<section><h3>All caught up</h3><p><a href="/today">Back to Today</a></p></section>}
+  </main>;
+}

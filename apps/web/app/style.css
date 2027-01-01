@@ -1,0 +1,37 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f5f6f2;color:#182f2b;font:16px/1.5 system-ui,sans-serif}
+main{max-width:750px;margin:auto;padding:20px 20px 64px}
+header,nav,.heading,.row,.actions,.strip{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+header{border-bottom:1px solid #d5dfd9;padding:8px 0 20px}
+header b{font-size:24px;letter-spacing:-1px;margin-right:auto}
+nav a,a{color:#126350;text-decoration:none;font-weight:600}
+nav a[aria-current]{text-decoration:underline;text-underline-offset:6px}
+.heading,.row,.strip{justify-content:space-between}
+.heading{margin:28px 0 18px}
+h1,h2,h3,p{margin:0}
+h1,h2{font-size:clamp(26px,5vw,36px);letter-spacing:-1px;line-height:1.2}
+h3{font-size:18px}
+section{padding:22px;border-radius:18px;border:1px solid #dae1dd;background:white;margin:14px 0}
+.hero{background:#133f36;color:white;border:none;padding:28px}
+small{font-weight:700;letter-spacing:1.4px;text-transform:uppercase;font-size:12px}
+.hero small{color:#c7f5b5}
+.hero h2,p,.actions{margin-top:12px}
+span,p,.strip{color:#536963;font-size:14px}
+.hero p{color:#e1efe8}
+.row+.row,h3+.row{padding-top:14px;margin-top:14px;border-top:1px solid #e8ece8}
+progress{width:100%;accent-color:#18725d;height:14px;margin-top:12px}
+.strip{margin-top:16px;gap:4px;flex-wrap:nowrap;text-align:center;font-size:12px}
+i{display:block;background:#e0e6e0;width:16px;height:16px;border-radius:50%;margin:auto auto 6px}
+.active{background:#18725d}
+@media(max-width:500px){main{padding:14px}section,.hero{padding:16px}.heading{gap:6px}header{gap:10px}}
+button,input,select,textarea{font:inherit;font-size:14px;padding:10px 12px;border-radius:10px;max-width:100%;border:1px solid #abc3b8}
+button{color:white;background:#175845;cursor:pointer;font-weight:600}
+.hero button{background:transparent;color:white;border-color:#729c8c}
+.hero button:first-child,.hero form button[type=submit]{background:#c7f5b5;color:#12392a;border-color:transparent}
+button:hover{filter:brightness(1.15)}
+button:disabled{opacity:.55;cursor:default}
+.actions{gap:8px;margin-top:18px}
+[role=alert]{color:#9c3718}
+.hero [role=alert]{color:#ffcab1}
+label{font-size:14px;max-width:100%}
+fieldset{padding:0;border:0;margin:0;min-width:0}

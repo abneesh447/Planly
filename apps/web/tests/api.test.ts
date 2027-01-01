@@ -1,0 +1,40 @@
+import {createServer} from "node:http";
+import test from "node:test";
+import assert from "node:assert/strict";
+import {remote} from "../lib/api.ts";
+import {demo} from "../lib/model.ts";
+import {practice,record} from "../lib/cards.ts";
+import {apply} from "../lib/actions.ts";
+
+test("HTTP adapter uses all four agreed routes and propagates server errors",async()=>{
+  const date="2027-01-01";
+  const day=demo(date), cards=practice(date);
+  const seen:string[]=[];
+  const server=createServer(async(req,res)=>{
+    let raw="";
+    for await(const chunk of req)raw+=chunk;
+    const body=raw?JSON.parse(raw):null;
+    const route=req.method+" "+req.url;
+    seen.push(route);
+    res.setHeader("Content-Type","application/json");
+    if(route==="GET /plan/today")return res.end(JSON.stringify({day,reviewed:0}));
+    if(route==="GET /reviews/due")return res.end(JSON.stringify({date,cards}));
+    if(route==="POST /tasks/pairs/events"&&body.eventId==="a"&&body.studyDate===date)
+      return res.end(JSON.stringify({day:apply(day,"pairs",body),reviewed:0}));
+    if(route==="POST /reviews/lower/attempts"&&body.eventId==="b"&&body.studyDate===date)
+      return res.end(JSON.stringify(record(cards[0]!,date,body.rating)));
+    res.writeHead(409).end();
+  });
+  await new Promise<void>(resolve=>server.listen(0,"127.0.0.1",resolve));
+  try{
+    const address=server.address();
+    assert.ok(address && typeof address!=="string");
+    const client=remote("http://127.0.0.1:"+address.port);
+    assert.deepEqual((await client.today()).day,day);
+    assert.equal((await client.reviews()).cards.length,2);
+    assert.equal((await client.task(day,"pairs",{kind:"done"},"a")).day.completed,7);
+    assert.equal((await client.attempt(cards[0]!,date,"missed","b")).due,"2027-01-02");
+    await assert.rejects(client.task(day,"changed",{kind:"done"},"c"),/409/);
+    assert.equal(seen.length,5);
+  }finally{server.close()}
+});
