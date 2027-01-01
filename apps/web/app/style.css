@@ -68,3 +68,11 @@ section[aria-label="Weekly summary"]{overflow-wrap:anywhere}
 .previewRows{max-height:360px;overflow:auto}
 .library .entry>div{white-space:pre-wrap}
 @media(max-width:440px){header nav{order:3;width:100%;justify-content:space-around}header b{font-size:21px}}
+.simulation{margin-top:20px;border-top:1px solid #dae1dd;padding-top:18px}
+.simulation label{font-size:16px;font-weight:650}
+.simulation input{flex:1 1 240px;min-width:0}
+.simulation button{overflow-wrap:anywhere}
+.simulation .actions{margin-top:10px}
+.simulation summary{color:#155744}
+section[aria-label=Schedule]{overflow-wrap:anywhere}
+section[aria-label=Schedule] .simulation button[type=submit]{background:#175845;color:white}

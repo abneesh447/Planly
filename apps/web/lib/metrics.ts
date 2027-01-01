@@ -8,8 +8,9 @@ export function track(day:Day,previous?:Day,action?:{id:string;event:Action;even
   const date=day.date;
   const events:MetricEvent[]=previous?.date===date?[...previous.metrics??[]]:[];
   const ref=(session:{id:string;title:string})=>({sessionId:session.id,title:session.title});
+  const planned=new Set(events.flatMap(e=>e.kind==="plan"?[e.sessionId]:[]));
   for(const s of day.sessions){
-    if(s.date===date&&s.remaining&&!events.some(e=>e.kind==="plan"&&e.sessionId===s.id)){
+    if(s.date===date&&s.remaining&&!planned.has(s.id)){
       events.push({id:JSON.stringify(["plan",date,s.id]),date,kind:"plan",...ref(s),minutes:s.remaining});
     }
   }
@@ -17,8 +18,9 @@ export function track(day:Day,previous?:Day,action?:{id:string;event:Action;even
   if(!last||last.kind!=="forecast"||last.finish!==day.forecast){
     events.push({id:"forecast:"+date+":"+events.length,date,kind:"forecast",goalId:"demo",finish:day.forecast});
   }
+  const deferred=new Set(previous?.deferred?.map(t=>t.id));
   for(const s of day.deferred??[]){
-    if(!previous?.deferred?.some(t=>t.id===s.id)){
+    if(!deferred.has(s.id)){
       events.push({id:JSON.stringify(["defer",date,s.id]),date,kind:"defer",...ref(s)});
     }
   }

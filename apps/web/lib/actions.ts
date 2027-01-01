@@ -56,7 +56,7 @@ export function apply(day:Day, id:string, event:Action):Day {
       const destination=event.kind==="move" ? event.date : tomorrow;
       if(!/^\d{4}-\d{2}-\d{2}$/.test(destination)||destination<tomorrow||destination>day.deadline)
         throw new Error("Choose a future date on or before the deadline.");
-      const fits=(date:string)=>list.filter(s=>s.date===date).reduce((n,s)=>n+s.remaining,0)+task.remaining<=(day.hours?.[date]??day.standard??day.budget);
+      const fits=(date:string)=>date>=(task.notBefore??"")&&list.filter(s=>s.date===date).reduce((n,s)=>n+s.remaining,0)+task.remaining<=(day.hours?.[date]??day.standard??day.budget);
       let date=destination;
       if(event.kind==="skip") while(date<=day.deadline&&!fits(date)) date=shift(date,1);
       if(date>day.deadline||!fits(date)) throw new Error("No room on that date. Choose a different day.");

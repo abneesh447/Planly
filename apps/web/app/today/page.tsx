@@ -40,13 +40,15 @@ export default function Today(){
     }catch(err){setError((err as Error).message)}
     finally{setBusy(false)}
   }
+  const left=Math.max(0,day.budget-day.spent-reviewed);
+  const revisionMinutes=Math.min(left,day.reserved);
   const tomorrow=day.sessions.find(t=>t.date===shift(day.date,1) && t.remaining);
   return <main>
     <header><b>Planly</b><nav><a aria-current="page" href="/today">Today</a><a href="/sheets">Sheets</a><a href="/revision">Revision</a></nav><small>{base?"Live":"Demo"}</small></header>
-    <div className="heading"><h1>Today</h1><span>{label(day.date)} · {Math.max(0,day.budget-day.spent-reviewed)} min left</span></div>
+    <div className="heading"><h1>Today</h1><span>{label(day.date)} · {left} min left</span></div>
     <section className="hero">
-      <small>{first ? "Focus first" : day.reserved?"Study queue clear":"Day complete"}</small>
-      <h2>{first?.title ?? (day.reserved?"Time for revision":"Nothing left for today")}</h2>
+      <small>{first ? "Focus first" : !day.budget?"Day off":revisionMinutes?"Study queue clear":"Day complete"}</small>
+      <h2>{first?.title ?? (revisionMinutes?"Time for revision":"Nothing left for today")}</h2>
       {first && <><p>{first.remaining} min · {first.reason}</p></>}
       {first && day.active===first.id && <Timer key={first.id} minutes={first.remaining} storageKey={"focus-"+day.date+first.id}/>}
       {first && <fieldset disabled={busy||locked}><Controls key={first.id} day={day} first={first} rest={rest} send={send}/></fieldset>}
@@ -55,14 +57,14 @@ export default function Today(){
     </section>
     <section><h3>Up next</h3>
       {rest.map(t=><div key={t.id} className="row"><strong>{t.title}</strong><span>{t.remaining} min</span></div>)}
-      <div className="row"><a href="/revision">Revision</a><span>{day.reserved} min reserved · {reviewed} min done</span></div>
+      <div className="row"><a href="/revision">Revision</a><span>{revisionMinutes} min reserved · {reviewed} min done{day.reserved>revisionMinutes&&" · "+(day.reserved-revisionMinutes)+" min still due"}</span></div>
     </section>
     <section><div className="row"><h3>{day.sessions.some(s=>s.id.startsWith("sheet:"))?"Study plan":day.goal}</h3><span>{day.completed} / {day.total} complete</span></div>
       <progress aria-label="Goal progress" value={day.completed} max={day.total}/>
       <p>{day.forecast ? "Expected finish "+label(day.forecast) : "Finish date unknown"} · Due {label(day.deadline)}</p>
     </section>
     <fieldset disabled={busy}>
-      <Recovery day={day} options={options} lock={lock} save={data=>{
+      <Recovery day={day} reviewed={reviewed} options={options} lock={lock} save={data=>{
         setDay(data.day);setWeek(data.weekly);setReviewed(data.reviewed);setOptions(data.options??[]);setError("");
       }}/>
     </fieldset>

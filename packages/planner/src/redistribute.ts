@@ -1,6 +1,6 @@
 import {assertStudyDate} from "./utils/date.ts";
 
-type Job = {id:string; date:string; remaining:number; pinned?:boolean};
+type Job = {id:string; date:string; remaining:number; pinned?:boolean; notBefore?:string};
 
 /** Reflow already-expanded, independent sessions against net minutes. */
 export function redistribute(jobs:readonly Job[],capacity:Record<string,number>,deadline:string){
@@ -11,6 +11,7 @@ export function redistribute(jobs:readonly Job[],capacity:Record<string,number>,
     if(!Number.isInteger(minutes)||minutes<0||minutes>1440) throw new Error("Invalid daily budget");
     return {date,minutes,used:0};
   });
+  const byDate=new Map(days.map(d=>[d.date,d]));
   const assigned=new Map<string,string>();
   const pending:Job[]=[];
   function book(job:Job,day:typeof days[number]){
@@ -21,14 +22,20 @@ export function redistribute(jobs:readonly Job[],capacity:Record<string,number>,
   if(new Set(work.map(j=>j.id)).size!==work.length)throw new Error("Duplicate session");
   // Manual dates have first claim. Preserve other valid dates where possible.
   for(const job of work.slice().sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned))){
-    const day=days.find(d=>d.date===job.date && d.date<=deadline);
+    if(job.notBefore)assertStudyDate(job.notBefore);
+    const day=job.date<=deadline&&job.date>=(job.notBefore??"")?byDate.get(job.date):undefined;
     if(day && day.minutes-day.used>=job.remaining)book(job,day);
     else pending.push(job);
   }
   for(const job of pending.sort((a,b)=>b.remaining-a.remaining)){
-    const fits=days.filter(d=>d.minutes-d.used>=job.remaining);
-    const timely=fits.filter(d=>d.date<=deadline);
-    const best=timely.sort((a,b)=>a.used/a.minutes-b.used/b.minutes)[0]??fits[0];
+    // Keep the least loaded eligible day. For late work take the first free date.
+    let best:typeof days[number]|undefined;
+    for(const day of days){
+      if(day.date<(job.notBefore??"")||day.minutes-day.used<job.remaining)continue;
+      if(day.date>deadline){best??=day;break}
+      if(!best||day.used*best.minutes<best.used*day.minutes)best=day;
+      if(best.used===0)break;
+    }
     if(best)book(job,best);
   }
   const late=work.filter(j=>(assigned.get(j.id)??"~")>deadline);

@@ -32,7 +32,8 @@ export default function Revision(){
   const pool=sheet?cards.filter(c=>c.sheet?.completed&&c.source===sheet&&
     (!scope?.get("topic")||scope.get("topic")===c.topic)&&
     (!scope?.get("difficulty")||scope.get("difficulty")===c.difficulty)):cards;
-  const due=dueCards(cards,date,rule).filter(c=>pool.includes(c));
+  const selection=new Set(pool);
+  const due=dueCards(cards,date,rule).filter(c=>selection.has(c));
   const current=due[0];
   async function rate(rating:Rating){
     if(!open||!current||busy||!cards)return;

@@ -13,7 +13,7 @@ export function label(day:string) {
   return new Date(day).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",timeZone:"UTC"});
 }
 export type Session = {
-  id:string; title:string; stuck?:boolean; pinned?:boolean; original?:number; group?:string; date:string; minutes:number; remaining:number; reason:string; hint:string;
+  id:string; title:string; stuck?:boolean; pinned?:boolean; notBefore?:string; original?:number; group?:string; date:string; minutes:number; remaining:number; reason:string; hint:string;
 };
 export type Day = {
   metrics?:MetricEvent[];

@@ -1,4 +1,4 @@
-# Planly web · Phase 7
+# Planly web · Phase 8
 
 Use Node 22.18+ or Node 24+ and npm. Run from apps/web.
 
@@ -87,3 +87,34 @@ Run `node tests/revision-smoke.mjs` for the French workbook, weekly scheduling, 
 Open Today → Last 7 study days → Review the week. Demo snapshots include a per-day event list. The rolling window covers today and the previous six study dates. Older snapshots without events do not contribute invented task times or skips. Existing scheduled card ratings are included. In live mode the summary renders when the Today response includes the optional `weekly` property. See [the planner handoff](../../packages/planner/README.md#phase-6--weekly-metrics) for the shared calculation and fixture.
 
 For live sheet endpoints, validate inputs on the server, enforce account ownership, and atomically deduplicate by user, worksheet and row key. Reconcile linked sessions by exact ID. See [sheet operations](lib/sheets.ts) and [parser](lib/worksheet.ts). These routes have only been tested with a local test double.
+
+## Phase 8 · Schedule previews
+
+In Today, open Schedule and use “What if my plans change?”. The local parser accepts one English request at a time. It works without an AI key. Try these examples.
+
+- I only have 30 minutes today
+- I have 30 minutes left today
+- Add 15 minutes tomorrow
+- Take the next three days off
+- Pause French for 2 days
+- Extend my deadline by 2 days
+- Move my deadline to 2027-02-10 (use a future date)
+
+Times set the whole daily budget unless you specify “left today”. A break starts today, preserves logged minutes and leaves unfinished reviews due. A pause applies to the exact title or topic of pending study sessions for 1–14 calendar days. Revision rules are separate. The current demo uses one plan deadline. Unsupported requests show an error without saving.
+
+### Integration for Abneesh
+
+[Request parsing](lib/requests.ts) returns a typed [Change](lib/recovery.ts). A model-backed parser can return the same structured proposal. Validate it on the server against the current user's plan. The new change kinds are break (days), pause (ids and days) and deadline (absolute date). Run preview on a copy and return before, after, options, impact and a version-bound confirmation token. Impact reports changed sessions, moved minutes, available minutes gained or lost, finish shift, missing minutes and both deadlines. Discard a cancelled preview. Reject stale confirmations and apply an accepted change once. The demo uses a local snapshot check.
+
+### Design handoff for Shreyash
+
+Start a demo production build on port 3113 using the verification instructions above. Run `npm run handoff` inside apps/web and open the generated `planly-handoff.html`. The self-contained gallery is ignored by Git and regenerates with synthetic data. It captures eight states at phone and desktop widths.
+
+| Screen | States | Preserve during styling |
+| --- | --- | --- |
+| Today | Busy day, blocked task | Visible first action, reason, retry and remaining time |
+| Schedule | Preview, deadline at risk | Comparable dates, changed tasks, impact, cancellation and clear confirmation |
+| Revision | Hidden solution, revealed solution | Answer stays hidden until requested. Each rating is reachable. |
+| Notebook | Missed answer, empty revision queue | Retry and notes remain accessible without changing scheduled accuracy. |
+
+Run `npm run smoke:all` after restyling. These checks cover actions, timers, worksheet progress, scheduled recall, recovery, preview cancellation and stale updates. Regenerate the gallery to compare the layouts and check keyboard navigation and zoom before release. This does not verify offline sync or a live API.

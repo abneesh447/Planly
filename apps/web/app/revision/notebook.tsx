@@ -37,7 +37,7 @@ export function Notebook({data,update}:{data:ReviewData;update:(result:ReviewDat
         {active&&<div className="retry">
           <small>Quick retry · {active.topic}</small>
           <h3>{active.question}</h3>
-          {reveal?<><p>{active.answer}</p>
+          {reveal?<><p>{active.answer||"Check your work against the original material."}</p>
             {active.mistake?.note&&<p>My note · {active.mistake.note}</p>}
             <div className="actions">
               <button onClick={()=>save(retry(active,true),"Resolved. Your scheduled review is unchanged.")}>I remembered</button>
