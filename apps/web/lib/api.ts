@@ -1,3 +1,5 @@
+import {mergeSheet,completeItem,planItem,sheetSessionId,syncSessions} from "./sheets.ts";
+import type {Sheet} from "./worksheet.ts";
 import {report,track} from "./metrics.ts";
 import type {WeeklyMetrics} from "../../../packages/planner/src/metrics.ts";
 import {preview,recovery,type Change,type Preview,type Choice} from "./recovery.ts";
@@ -27,6 +29,9 @@ export function remote(url:string){
       return request<TodayData>("/plan/confirm",{token:result.token,eventId});
     },
     today:()=>request<TodayData>("/plan/today"),
+    importSheet:(sheet:Sheet)=>request<ReviewData>("/sheets/import",{sheet}),
+    planItem:(id:string)=>request<ReviewData>("/sheets/plan",{id}),
+    completeItem:(id:string)=>request<ReviewData>("/sheets/complete",{id}),
     saveRule:(rule:Rule|null)=>request<ReviewData>("/reviews/rule",{rule}),
     saveCard:(card:Card)=>request<ReviewData>("/reviews/cards",{card}),
     reviews:()=>request<ReviewData>("/reviews/due"),
@@ -77,9 +82,42 @@ const local={
     const latest=Object.keys(localStorage).filter(k=>/^planly-demo-\d{4}-\d{2}-\d{2}$/.test(k)&&k<="planly-demo-"+date).sort().at(-1);
     const saved=latest?localStorage.getItem(latest):null;
     const day:Day=saved?JSON.parse(saved):demo(date);
-    const {reviewed,reserved}=reviewTime(localCards(date),date,localRule());
-    const updated=replan({...day,reserved},date,reviewed);
-    return persist(track(updated,day),reviewed);
+    const cards=localCards(date);
+    const {reviewed,reserved}=reviewTime(cards,date,localRule());
+    const current=replan({...day,reserved},date,reviewed);
+    const synced=syncSessions(current,cards);
+    const updated=track(replan(synced.day,date,reviewed),day);
+    for(const id of synced.completed){
+      const task=updated.sessions.find(s=>s.id===id)!;
+      updated.metrics!.push({date,kind:"done",id:"import:"+id,sessionId:id,title:task.title,minutes:null});
+    }
+    return persist(updated,reviewed);
+  },
+  async importSheet(sheet:Sheet){
+    const date=studyDay();
+    const result=mergeSheet(localCards(date),sheet,date);
+    localStorage.setItem("planly-cards",JSON.stringify(result.cards));
+    await local.today();
+    return local.reviews();
+  },
+  async planItem(id:string){
+    const cards=localCards(studyDay());
+    const item=cards.find(c=>c.id===id);
+    if(!item)throw new Error("Item unavailable. Reload the page.");
+    const planned=planItem(item);
+    localStorage.setItem("planly-cards",JSON.stringify(cards.map(c=>c.id===id?planned:c)));
+    await local.today();
+    return local.reviews();
+  },
+  async completeItem(id:string){
+    const date=studyDay();
+    const cards=localCards(date);
+    const item=cards.find(c=>c.id===id);
+    if(!item)throw new Error("Item unavailable. Reload the page.");
+    const done=completeItem(item,date);
+    localStorage.setItem("planly-cards",JSON.stringify(cards.map(c=>c.id===id?done:c)));
+    await local.today();
+    return local.reviews();
   },
   async saveRule(rule:Rule|null){
     if(rule)localStorage.setItem("planly-rule",JSON.stringify(rule));
@@ -104,7 +142,14 @@ const local={
     sameDay(day.date);
     const current=await local.today();
     if(JSON.stringify(day)!==JSON.stringify(current.day))throw new Error("Plan changed. Reload this page.");
-    const updated=replan(apply(day,id,event),day.date,current.reviewed);
+    const applied=apply(day,id,event);
+    if(event.kind==="done"&&id.startsWith("sheet:")){
+      const cards=localCards(day.date);
+      const result=cards.map(c=>c.sheet?.planned&&sheetSessionId(c)===id?completeItem(c,day.date):c);
+      localStorage.setItem("planly-cards",JSON.stringify(result));
+      applied.reserved=reviewTime(result,day.date,localRule()).reserved;
+    }
+    const updated=replan(applied,day.date,current.reviewed);
     return persist(track(updated,day,{id,event,eventId}),current.reviewed);
   },
   async attempt(card:Card,date:string,rating:Rating){

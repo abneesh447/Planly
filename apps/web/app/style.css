@@ -62,3 +62,9 @@ section[aria-label=Schedule] button:last-child:not(:first-child){background:#edf
 .week :is(td,th){padding:7px 2px;border-bottom:1px solid #dae1dd}
 .week :is(td,th):first-child{text-align:left}
 section[aria-label="Weekly summary"]{overflow-wrap:anywhere}
+.plain{background:#f1f6f2;color:#155744}
+.sheet-editor .entry{margin-top:12px}
+.sheet-editor [role=alert]{margin-top:14px}
+.previewRows{max-height:360px;overflow:auto}
+.library .entry>div{white-space:pre-wrap}
+@media(max-width:440px){header nav{order:3;width:100%;justify-content:space-around}header b{font-size:21px}}

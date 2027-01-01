@@ -38,6 +38,7 @@ export function Library({data,update}:{data:ReviewData;update:(data:ReviewData)=
   }
   return <section className="library">
     <h3>My study material</h3>
+    <p><a href="/sheets">Create or import a worksheet →</a></p>
     <p>Make a card from your notes, a worksheet or anything you’ve studied.</p>
     {message&&<p role="status">{message}</p>}
     <fieldset disabled={saving}>
@@ -77,9 +78,9 @@ export function Library({data,update}:{data:ReviewData;update:(data:ReviewData)=
         {cards.map(card=><div key={card.id} className="entry">
           <small>{card.topic} · {sourceOf(card)} · {difficultyOf(card)}</small>
           <p>{card.question}</p>
-          <button onClick={()=>save(()=>api.saveCard({...card,studied:card.studied===false}),"Card status updated.")}>
+          {card.sheet&&!card.sheet.completed?<p>Pending · <a href="/sheets">Complete in Sheets</a></p>:<button onClick={()=>save(()=>api.saveCard({...card,studied:card.studied===false}),"Card status updated.")}>
             {card.studied===false?"Mark studied":"Pause card"}
-          </button>
+          </button>}
         </div>)}
       </details>
     </fieldset>

@@ -1,4 +1,4 @@
-# Planly web · Phase 6
+# Planly web · Phase 7
 
 Use Node 22.18+ or Node 24+ and npm. Run from apps/web.
 
@@ -30,6 +30,26 @@ Open /today or /revision on the localhost URL printed by Next. The default is a 
 - Missed and partial answers appear in the notebook. Notes and retry results persist in the same browser. Quick retries do not change the scheduled review or accuracy.
 - Insights can import [topicMastery](../../packages/planner/src/mastery.ts) from the planner entry point. Pass topic names and dated ratings. Full recall divided by all scheduled attempts gives accuracy. Below five attempts there is no rating. Starting at five, 80% or higher is strong, 50% to below 80% is improving and lower scores are shaky. Older cards contribute only their last known rating.
 
+## Phase 7 · Personal worksheets
+
+Open /sheets and choose **Add sheet**. Write rows, upload UTF-8 CSV/TSV, or paste spreadsheet cells with a header row. Excel and Google Sheets users can copy a range directly or export CSV. There is no direct workbook or cloud sync. A sample CSV is available in the editor.
+
+| Column | Behaviour |
+| --- | --- |
+| Question or Task | Required. Any subject or activity, up to 1,500 characters. |
+| Answer or Notes | Optional, up to 4,000 characters. Without an answer, check against the original material. |
+| Topic | Defaults to General. |
+| Difficulty | Easy, Medium (default) or Hard. |
+| Minutes | 1–120, defaults to 5. |
+| Completed | Yes or No, defaults to No. |
+| ID | Optional stable ID per sheet. Otherwise the normalised question identifies the row. |
+
+Review errors before saving. A batch accepts up to 1,000 items and files up to 1 MB. Use distinct IDs for repeated prompts. Reimporting a sheet with the same name merges matching rows and keeps previous attempts, pauses and completion. Missing rows are kept. Use the same ID for a renamed prompt.
+
+Only explicitly planned pending items become study sessions. The planner chooses a date that fits. Completing a linked item in Today updates its worksheet. Marking it completed on the sheet or importing an updated status retires the linked session once, without assuming extra study minutes. Existing unlinked completed rows are revision material only. Filter by sheet, topic and difficulty to revise completed items. The saved practice schedule and due dates still apply.
+
+Run `node tests/sheets-smoke.mjs` against the demo preview for manual entry, CSV upload, TSV updates, filtered revision, repeated completion and two-way progress.
+
 ## Backend handoff
 
 The proposed payloads below use the route names in Abneesh.md. They have been exercised against a local HTTP test double. Confirm the payloads and authentication with the backend before enabling live mode.
@@ -42,6 +62,9 @@ Set NEXT_PUBLIC_PLANLY_API_BASE in .env.local to the trusted API root (for examp
 | POST /tasks/:id/events | eventId, studyDate and Action fields | Updated TodayData |
 | GET /reviews/due | — | ReviewData with study date, complete card library including attempts and mistakes, and optional rule |
 | POST /reviews/cards | card for creation or update | Updated ReviewData |
+| POST /sheets/import | sheet with name and validated rows | Updated ReviewData |
+| POST /sheets/plan | id of the pending card | Updated ReviewData |
+| POST /sheets/complete | id of the completed card | Updated ReviewData |
 | POST /reviews/rule | rule or null to clear | Updated ReviewData |
 | POST /reviews/:id/attempts | eventId, studyDate and rating | Updated Card with due date and interval |
 | POST /plan/preview | studyDate and change | Before and after plans, recovery options and opaque token |
@@ -62,3 +85,5 @@ Run `node tests/revision-smoke.mjs` for the French workbook, weekly scheduling, 
 ## Phase 6 · Today summary
 
 Open Today → Last 7 study days → Review the week. Demo snapshots include a per-day event list. The rolling window covers today and the previous six study dates. Older snapshots without events do not contribute invented task times or skips. Existing scheduled card ratings are included. In live mode the summary renders when the Today response includes the optional `weekly` property. See [the planner handoff](../../packages/planner/README.md#phase-6--weekly-metrics) for the shared calculation and fixture.
+
+For live sheet endpoints, validate inputs on the server, enforce account ownership, and atomically deduplicate by user, worksheet and row key. Reconcile linked sessions by exact ID. See [sheet operations](lib/sheets.ts) and [parser](lib/worksheet.ts). These routes have only been tested with a local test double.

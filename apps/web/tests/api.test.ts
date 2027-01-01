@@ -7,7 +7,7 @@ import {practice,record} from "../lib/cards.ts";
 import {preview} from "../lib/recovery.ts";
 import {apply} from "../lib/actions.ts";
 
-test("HTTP adapter uses all eight proposed routes and propagates server errors",async()=>{
+test("HTTP adapter uses all eleven proposed routes and propagates server errors",async()=>{
   const date="2027-01-01";
   const day=demo(date), cards=practice(date);
   const seen:string[]=[];
@@ -20,6 +20,9 @@ test("HTTP adapter uses all eight proposed routes and propagates server errors",
     res.setHeader("Content-Type","application/json");
     if(route==="GET /plan/today")return res.end(JSON.stringify({day,reviewed:0}));
     if(route==="GET /reviews/due")return res.end(JSON.stringify({date,cards}));
+    if(route==="POST /sheets/import"&&body.sheet.name==="School")return res.end(JSON.stringify({date,cards}));
+    if(route==="POST /sheets/plan"&&body.id==="geo")return res.end(JSON.stringify({date,cards}));
+    if(route==="POST /sheets/complete"&&body.id==="geo")return res.end(JSON.stringify({date,cards}));
     if(route==="POST /reviews/cards")return res.end(JSON.stringify({date,cards:[...cards,body.card]}));
     if(route==="POST /reviews/rule")return res.end(JSON.stringify({date,cards,rule:body.rule}));
     if(route==="POST /tasks/pairs/events"&&body.eventId==="a"&&body.studyDate===date)
@@ -51,6 +54,11 @@ test("HTTP adapter uses all eight proposed routes and propagates server errors",
     assert.deepEqual((await client.saveRule(rule)).rule,rule);
     const card={...cards[0]!,id:"workbook",topic:"French",question:"Livre?",answer:"Book"};
     assert.deepEqual((await client.saveCard(card)).cards.at(-1),card);
-    assert.equal(seen.length,10);
+    const sheet={name:"School",rows:[{key:"id:geo",question:"Capital of Kenya?",answer:"Nairobi",
+      topic:"Geography",difficulty:"Easy" as const,minutes:5,completed:false}]};
+    assert.equal((await client.importSheet(sheet)).date,date);
+    assert.equal((await client.planItem("geo")).date,date);
+    assert.equal((await client.completeItem("geo")).date,date);
+    assert.equal(seen.length,13);
   }finally{server.close()}
 });

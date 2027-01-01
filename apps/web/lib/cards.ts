@@ -4,7 +4,7 @@ export type {Rating};
 export type Difficulty="Easy"|"Medium"|"Hard";
 export type Rule={topic:string;source:string;difficulty:string;every:number;limit:number;start:string};
 export type Mistake={note:string;date:string;resolved:boolean;retries:number};
-export type Card={id:string;attempts?:Attempt[];mistake?:Mistake;source?:string;difficulty?:Difficulty;studied?:boolean;topic:string;question:string;answer:string;minutes:number;due:string;rating?:Rating;lastReviewed?:string;interval?:number};
+export type Card={id:string;sheet?:{key:string;completed:boolean;planned?:boolean};attempts?:Attempt[];mistake?:Mistake;source?:string;difficulty?:Difficulty;studied?:boolean;topic:string;question:string;answer:string;minutes:number;due:string;rating?:Rating;lastReviewed?:string;interval?:number};
 export function practice(date:string):Card[]{
   return [
     {id:"lower",topic:"Binary search",minutes:5,due:date,
@@ -18,7 +18,7 @@ export function practice(date:string):Card[]{
 export const sourceOf=(card:Card)=>card.source||"Sample sheet";
 export const difficultyOf=(card:Card)=>card.difficulty||"Medium";
 export function matches(c:Card,rule?:Rule){
-  return c.studied!==false && (!rule ||
+  return c.sheet?.completed!==false && c.studied!==false && (!rule ||
     ((!rule.topic||c.topic===rule.topic) && (!rule.source||sourceOf(c)===rule.source)
       && (!rule.difficulty||difficultyOf(c)===rule.difficulty)));
 }

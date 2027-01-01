@@ -42,7 +42,7 @@ export default function Today(){
   }
   const tomorrow=day.sessions.find(t=>t.date===shift(day.date,1) && t.remaining);
   return <main>
-    <header><b>Planly</b><nav><a aria-current="page" href="/today">Today</a><a href="/revision">Revision</a></nav><small>{base?"Live":"Demo"}</small></header>
+    <header><b>Planly</b><nav><a aria-current="page" href="/today">Today</a><a href="/sheets">Sheets</a><a href="/revision">Revision</a></nav><small>{base?"Live":"Demo"}</small></header>
     <div className="heading"><h1>Today</h1><span>{label(day.date)} · {Math.max(0,day.budget-day.spent-reviewed)} min left</span></div>
     <section className="hero">
       <small>{first ? "Focus first" : day.reserved?"Study queue clear":"Day complete"}</small>
@@ -57,7 +57,7 @@ export default function Today(){
       {rest.map(t=><div key={t.id} className="row"><strong>{t.title}</strong><span>{t.remaining} min</span></div>)}
       <div className="row"><a href="/revision">Revision</a><span>{day.reserved} min reserved · {reviewed} min done</span></div>
     </section>
-    <section><div className="row"><h3>{day.goal}</h3><span>{day.completed} / {day.total} complete</span></div>
+    <section><div className="row"><h3>{day.sessions.some(s=>s.id.startsWith("sheet:"))?"Study plan":day.goal}</h3><span>{day.completed} / {day.total} complete</span></div>
       <progress aria-label="Goal progress" value={day.completed} max={day.total}/>
       <p>{day.forecast ? "Expected finish "+label(day.forecast) : "Finish date unknown"} · Due {label(day.deadline)}</p>
     </section>
