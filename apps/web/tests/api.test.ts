@@ -4,9 +4,10 @@ import assert from "node:assert/strict";
 import {remote} from "../lib/api.ts";
 import {demo} from "../lib/model.ts";
 import {practice,record} from "../lib/cards.ts";
+import {preview} from "../lib/recovery.ts";
 import {apply} from "../lib/actions.ts";
 
-test("HTTP adapter uses all four agreed routes and propagates server errors",async()=>{
+test("HTTP adapter uses all six agreed routes and propagates server errors",async()=>{
   const date="2027-01-01";
   const day=demo(date), cards=practice(date);
   const seen:string[]=[];
@@ -23,6 +24,10 @@ test("HTTP adapter uses all four agreed routes and propagates server errors",asy
       return res.end(JSON.stringify({day:apply(day,"pairs",body),reviewed:0}));
     if(route==="POST /reviews/lower/attempts"&&body.eventId==="b"&&body.studyDate===date)
       return res.end(JSON.stringify(record(cards[0]!,date,body.rating)));
+    if(route==="POST /plan/preview"&&body.studyDate===date)
+      return res.end(JSON.stringify({...preview(day,0,body.change),token:"v1"}));
+    if(route==="POST /plan/confirm"&&body.token==="v1"&&body.eventId==="confirmed")
+      return res.end(JSON.stringify({day:{...day,budget:40},reviewed:0}));
     res.writeHead(409).end();
   });
   await new Promise<void>(resolve=>server.listen(0,"127.0.0.1",resolve));
@@ -35,6 +40,11 @@ test("HTTP adapter uses all four agreed routes and propagates server errors",asy
     assert.equal((await client.task(day,"pairs",{kind:"done"},"a")).day.completed,7);
     assert.equal((await client.attempt(cards[0]!,date,"missed","b")).due,"2027-01-02");
     await assert.rejects(client.task(day,"changed",{kind:"done"},"c"),/409/);
-    assert.equal(seen.length,5);
+    const draft=await client.preview(day,{kind:"hours",date,minutes:40});
+    assert.equal(draft.before.budget,90);
+    assert.equal(draft.after.budget,40);
+    assert.equal((await client.confirm(draft,"confirmed")).day.budget,40);
+    await assert.rejects(client.confirm({...draft,token:"obsolete"},"old"),/409/);
+    assert.equal(seen.length,8);
   }finally{server.close()}
 });

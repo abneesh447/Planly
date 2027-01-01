@@ -12,10 +12,13 @@ export function label(day:string) {
   return new Date(day).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",timeZone:"UTC"});
 }
 export type Session = {
-  id:string; title:string; stuck?:boolean; date:string; minutes:number; remaining:number; reason:string; hint:string;
+  id:string; title:string; stuck?:boolean; pinned?:boolean; original?:number; group?:string; date:string; minutes:number; remaining:number; reason:string; hint:string;
 };
 export type Day = {
   date:string; active?:string; spent:number; budget:number; reserved:number; sessions:Session[];
+  samples?:{group:string;planned:number;actual:number}[];
+  deferred?:Session[];
+  standard?:number; hours?:Record<string,number>; shortfall?:number; lateIds?:string[];
   goal:string; completed:number; total:number; deadline:string; forecast:string|null;
   history:{date:string; count:number}[];
 };

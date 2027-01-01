@@ -2,6 +2,8 @@
 import {useEffect, useState} from "react";
 import {label,shift,type Day} from "../../lib/model.ts";
 
+import Recovery from "./recovery.tsx";
+import type {Choice} from "../../lib/recovery.ts";
 import {api,base} from "../../lib/api.ts";
 import Timer from "./timer.tsx";
 import Controls from "./controls.tsx";
@@ -10,11 +12,13 @@ export default function Today(){
   const [day,setDay]=useState<Day|null>(null);
   const [reviewed,setReviewed]=useState(0);
   const [error,setError]=useState("");
+  const [options,setOptions]=useState<Choice[]>([]);
+  const [locked,lock]=useState(false);
   const [busy,setBusy]=useState(false);
   useEffect(()=>{
     let live=true;
     api.today().then(data=>{
-      if(live){setDay(data.day);setReviewed(data.reviewed)}
+      if(live){setDay(data.day);setReviewed(data.reviewed);setOptions(data.options??[])}
     }).catch(err=>{if(live)setError(err.message)});
     return ()=>{live=false};
   },[]);
@@ -24,8 +28,9 @@ export default function Today(){
     if(busy||!first||!day)return;
     setBusy(true);
     try{
-      const {day:updated,reviewed}=await api.task(day,first.id,event,crypto.randomUUID());
+      const {day:updated,reviewed,options}=await api.task(day,first.id,event,crypto.randomUUID());
       if(event.kind!=="start") sessionStorage.removeItem("focus-"+updated.date+first.id);
+      setOptions(options??[]);
       setDay(updated);
       setReviewed(reviewed);
       setError("");
@@ -35,13 +40,13 @@ export default function Today(){
   const tomorrow=day.sessions.find(t=>t.date===shift(day.date,1) && t.remaining);
   return <main>
     <header><b>Planly</b><nav><a aria-current="page" href="/today">Today</a><a href="/revision">Revision</a></nav><small>{base?"Live":"Demo"}</small></header>
-    <div className="heading"><h1>Today</h1><span>{label(day.date)} · {day.budget-day.spent-reviewed} min left</span></div>
+    <div className="heading"><h1>Today</h1><span>{label(day.date)} · {Math.max(0,day.budget-day.spent-reviewed)} min left</span></div>
     <section className="hero">
       <small>{first ? "Focus first" : day.reserved?"Study queue clear":"Day complete"}</small>
       <h2>{first?.title ?? (day.reserved?"Time for revision":"Nothing left for today")}</h2>
       {first && <><p>{first.remaining} min · {first.reason}</p></>}
       {first && day.active===first.id && <Timer key={first.id} minutes={first.remaining} storageKey={"focus-"+day.date+first.id}/>}
-      {first && <fieldset disabled={busy}><Controls key={first.id} day={day} first={first} rest={rest} send={send}/></fieldset>}
+      {first && <fieldset disabled={busy||locked}><Controls key={first.id} day={day} first={first} rest={rest} send={send}/></fieldset>}
       {error && <p role="alert">{error}</p>}
       {!first && tomorrow && <p>Tomorrow · {tomorrow.title}</p>}
     </section>
@@ -53,6 +58,11 @@ export default function Today(){
       <progress aria-label="Goal progress" value={day.completed} max={day.total}/>
       <p>{day.forecast ? "Expected finish "+label(day.forecast) : "Finish date unknown"} · Due {label(day.deadline)}</p>
     </section>
+    <fieldset disabled={busy}>
+      <Recovery day={day} options={options} lock={lock} save={data=>{
+        setDay(data.day);setReviewed(data.reviewed);setOptions(data.options??[]);setError("");
+      }}/>
+    </fieldset>
     <section><h3>Last 10 study days</h3><p>{day.history.filter(h=>h.count>0).length} active days · {day.history.at(-1)?.count} completed today</p><div className="strip">{day.history.map(h=><div key={h.date} aria-label={label(h.date)+" · "+h.count+" completed"} title={label(h.date)+" · "+h.count+" completed"}>
       <i className={h.count?"active":""}/>{h.date.slice(-2)}</div>)}</div></section>
   </main>;

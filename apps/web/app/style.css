@@ -35,3 +35,11 @@ button:disabled{opacity:.55;cursor:default}
 .hero [role=alert]{color:#ffcab1}
 label{font-size:14px;max-width:100%}
 fieldset{padding:0;border:0;margin:0;min-width:0}
+details,.preview{margin-top:18px}
+summary{cursor:pointer;font-size:14px;font-weight:600}
+details label{display:block;margin-top:8px}
+input[type=number]{width:100px}
+.comparison{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin-top:14px}
+.comparison>div{background:#eef4ee;border-radius:12px;padding:12px}
+.comparison p{margin-top:5px}
+section[aria-label=Schedule] button:last-child:not(:first-child){background:#edf3ed;color:#175845}

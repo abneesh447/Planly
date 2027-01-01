@@ -1,7 +1,8 @@
 import {shift, type Day} from "./model.ts";
 
 export type Action =
-  | {kind:"start"|"done"|"stuck"|"skip"}
+  | {kind:"start"|"stuck"|"skip"}
+  | {kind:"done"; actual?:number}
   | {kind:"partial"; minutes:number}
   | {kind:"move"; date:string}
   | {kind:"swap"; otherId:string};
@@ -23,7 +24,13 @@ export function apply(day:Day, id:string, event:Action):Day {
       const n=event.kind==="partial" ? event.minutes : task.remaining;
       if(!Number.isInteger(n)||n<1||n>task.remaining||(event.kind==="partial"&&n===task.remaining))
         throw new Error("Enter fewer minutes than remain, or choose Done.");
-      next.spent+=n;
+      if(event.kind==="done" && event.actual!==undefined){
+        const logged=task.minutes-task.remaining;
+        if(!Number.isInteger(event.actual)||event.actual<=logged||event.actual>1440)
+          throw new Error("Enter the total time including previous progress, up to 1440 minutes.");
+        (next.samples??=[]).push({group:task.group??day.goal,planned:task.original??task.minutes,actual:event.actual});
+        next.spent+=event.actual-logged;
+      }else next.spent+=n;
       task.remaining-=n;
       if(!task.remaining){
         next.completed++;
@@ -49,11 +56,12 @@ export function apply(day:Day, id:string, event:Action):Day {
       const destination=event.kind==="move" ? event.date : tomorrow;
       if(!/^\d{4}-\d{2}-\d{2}$/.test(destination)||destination<tomorrow||destination>day.deadline)
         throw new Error("Choose a future date on or before the deadline.");
-      const fits=(date:string)=>list.filter(s=>s.date===date).reduce((n,s)=>n+s.remaining,0)+task.remaining<=day.budget;
+      const fits=(date:string)=>list.filter(s=>s.date===date).reduce((n,s)=>n+s.remaining,0)+task.remaining<=(day.hours?.[date]??day.standard??day.budget);
       let date=destination;
       if(event.kind==="skip") while(date<=day.deadline&&!fits(date)) date=shift(date,1);
       if(date>day.deadline||!fits(date)) throw new Error("No room on that date. Choose a different day.");
       task.date=date;
+      task.pinned=true;
       task.reason="Carried forward from "+day.date;
       break;
     }
