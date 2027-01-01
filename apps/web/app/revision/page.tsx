@@ -1,11 +1,18 @@
 "use client";
 import {useEffect,useState} from "react";
 import {label} from "../../lib/model.ts";
-import {dueCards,type Rating,type Card} from "../../lib/cards.ts";
+import {Notebook} from "./notebook.tsx";
+import {Library} from "./library.tsx";
+import {matches,nextPractice,type Rule,dueCards,type Rating,type Card} from "../../lib/cards.ts";
 
-import {api,base} from "../../lib/api.ts";
+import {api,base,type ReviewData} from "../../lib/api.ts";
 export default function Revision(){
   const [cards,setCards]=useState<Card[]|null>(null);
+  const [rule,setRule]=useState<Rule>();
+  function update(data:ReviewData){
+    setCards(data.cards);setDate(data.date);setRule(data.rule);
+    setOpen(false);setMessage("");setError("");
+  }
   const [date,setDate]=useState("");
   const [open,setOpen]=useState(false);
   const [message,setMessage]=useState("");
@@ -14,12 +21,12 @@ export default function Revision(){
   useEffect(()=>{
     let live=true;
     api.reviews().then(data=>{
-      if(live){setCards(data.cards);setDate(data.date)}
+      if(live)update(data)
     }).catch(err=>{if(live)setError(err.message)});
     return ()=>{live=false};
   },[]);
   if(!cards)return <main>{error?<p role="alert">{error} <a href="/revision">Retry</a></p>:"Loading revision…"}</main>;
-  const due=dueCards(cards,date);
+  const due=dueCards(cards,date,rule);
   const current=due[0];
   async function rate(rating:Rating){
     if(!open||!current||busy||!cards)return;
@@ -29,13 +36,15 @@ export default function Revision(){
       setCards(cards.map(c=>c.id===current.id?reviewed:c));
       setOpen(false);
       setError("");
-      setMessage("Next review for "+current.topic+" · "+label(reviewed.due));
+      const eligible=rule?nextPractice(rule,reviewed.due):reviewed.due;
+      setMessage("Next review for "+current.topic+" · eligible "+label(eligible));
     }catch(err){setError((err as Error).message)}
     finally{setBusy(false)}
   }
   return <main>
     <header><b>Planly</b><nav><a href="/today">Today</a><a aria-current="page" href="/revision">Revision</a></nav><small>{base?"Live":"Demo"}</small></header>
     <div className="heading"><h1>Revision</h1><span>{label(date)} · {due.length} due</span></div>
+    {rule&&<p>{rule.topic||"All topics"} · {rule.source||"All sources"} · {rule.difficulty||"All levels"} · Up to {rule.limit} {rule.every===1?"daily":rule.every===2?"every other day":"weekly"}</p>}
     {error&&<p role="alert">{error}</p>}
     {message&&<p role="status">{message}</p>}
     {current?<section className="hero">
@@ -49,6 +58,7 @@ export default function Revision(){
           <button disabled={busy} onClick={()=>rate("missed")}>Missed it</button>
         </div>
       </>}
-    </section>:<section><h3>All caught up</h3><p><a href="/today">Back to Today</a></p></section>}
+    </section>:<section><h3>{!cards.some(c=>matches(c,rule))?"No studied cards match":rule&&nextPractice(rule,date)!==date?"Next practice · "+label(nextPractice(rule,date)):"All caught up"}</h3><p><a href="/today">Back to Today</a></p></section>}
+    <fieldset disabled={busy}><Library data={{date,cards,rule}} update={update}/><Notebook data={{date,cards,rule}} update={update}/></fieldset>
   </main>;
 }

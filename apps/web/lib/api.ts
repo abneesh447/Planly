@@ -2,10 +2,10 @@ import {preview,recovery,type Change,type Preview,type Choice} from "./recovery.
 import {replan} from "./replan.ts";
 import {apply,type Action} from "./actions.ts";
 import {demo,studyDay,type Day} from "./model.ts";
-import {record,practice,reviewTime,type Card,type Rating} from "./cards.ts";
+import {dueCards,type Rule,record,practice,reviewTime,type Card,type Rating} from "./cards.ts";
 
 export type TodayData = {day:Day; reviewed:number; options?:Choice[]};
-export type ReviewData = {date:string; cards:Card[]};
+export type ReviewData = {date:string; cards:Card[]; rule?:Rule};
 export const base=process.env.NEXT_PUBLIC_PLANLY_API_BASE?.replace(/\/$/,"") || "";
 
 export function remote(url:string){
@@ -25,6 +25,8 @@ export function remote(url:string){
       return request<TodayData>("/plan/confirm",{token:result.token,eventId});
     },
     today:()=>request<TodayData>("/plan/today"),
+    saveRule:(rule:Rule|null)=>request<ReviewData>("/reviews/rule",{rule}),
+    saveCard:(card:Card)=>request<ReviewData>("/reviews/cards",{card}),
     reviews:()=>request<ReviewData>("/reviews/due"),
     task:(day:Day,id:string,event:Action,eventId:string)=>request<TodayData>(
       "/tasks/"+encodeURIComponent(id)+"/events",{eventId,studyDate:day.date,...event}),
@@ -35,10 +37,17 @@ export function remote(url:string){
 
 function localCards(date:string):Card[]{
   const value=localStorage.getItem("planly-cards");
-  if(value)return JSON.parse(value);
+  if(value){
+    const cards:Card[]=JSON.parse(value);
+    return cards.map(c=>!c.mistake&&c.lastReviewed&&c.rating&&c.rating!=="got"?
+      {...c,mistake:{note:"",date:c.lastReviewed,resolved:false,retries:0}}:c);
+  }
   const cards=practice(date);
   localStorage.setItem("planly-cards",JSON.stringify(cards));
   return cards;
+}
+function localRule():Rule|undefined{
+  return JSON.parse(localStorage.getItem("planly-rule")??"null")??undefined;
 }
 function sameDay(date:string){
   if(date!==studyDay())throw new Error("A new study day has started. Reload to update your plan.");
@@ -62,14 +71,29 @@ const local={
     const latest=Object.keys(localStorage).filter(k=>/^planly-demo-\d{4}-\d{2}-\d{2}$/.test(k)&&k<="planly-demo-"+date).sort().at(-1);
     const saved=latest?localStorage.getItem(latest):null;
     const day:Day=saved?JSON.parse(saved):demo(date);
-    const {reviewed,reserved}=reviewTime(localCards(date),date);
+    const {reviewed,reserved}=reviewTime(localCards(date),date,localRule());
     const updated=replan({...day,reserved},date,reviewed);
     localStorage.setItem("planly-demo-"+date,JSON.stringify(updated));
     return {day:updated,reviewed,options:recovery(updated,reviewed)};
   },
-  async reviews(){
+  async saveRule(rule:Rule|null){
+    if(rule)localStorage.setItem("planly-rule",JSON.stringify(rule));
+    else localStorage.removeItem("planly-rule");
+    return local.reviews();
+  },
+  async saveCard(card:Card){
+    const cards=localCards(studyDay());
+    const existing=cards.find(c=>c.id===card.id);
+    if(existing){
+      if(existing.lastReviewed!==card.lastReviewed)throw new Error("This card changed. Reload the page.");
+      Object.assign(existing,card);
+    }else cards.push(card);
+    localStorage.setItem("planly-cards",JSON.stringify(cards));
+    return local.reviews();
+  },
+  async reviews():Promise<ReviewData>{
     const date=studyDay();
-    return {date,cards:localCards(date)};
+    return {date,cards:localCards(date),rule:localRule()};
   },
   async task(day:Day,id:string,event:Action){
     sameDay(day.date);
@@ -82,7 +106,7 @@ const local={
   async attempt(card:Card,date:string,rating:Rating){
     sameDay(date);
     const cards=localCards(date);
-    const existing=cards.find(c=>c.id===card.id);
+    const existing=dueCards(cards,date,localRule()).find(c=>c.id===card.id);
     if(!existing)throw new Error("Card unavailable. Reload this page.");
     const reviewed=record(existing,date,rating);
     localStorage.setItem("planly-cards",JSON.stringify(cards.map(c=>c.id===card.id?reviewed:c)));

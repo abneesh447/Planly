@@ -1,4 +1,4 @@
-# Planly web · Phase 4
+# Planly web · Phase 5
 
 Use Node 22.18+ or Node 24+ and npm. Run from apps/web.
 
@@ -13,7 +13,7 @@ Open /today or /revision on the localhost URL printed by Next. The default is a 
 
 1. Start Two Sum II, pause and refresh. Resume and record 10 minutes using Partial. The session should have 15 minutes left.
 2. Choose Stuck to see a tracing exercise, then Done. The goal should show 7 of 10. Try Swap, Move and Skip to clear today's queue.
-3. Open Revision. Reveal an answer and rate it. Missed returns in one day, Partially in two, Got it in four initially, then double up to 30. Review time is counted once in Today.
+3. Open Revision. Reveal an answer and rate it. Review time is counted once in Today.
 
 ## Phase 4 recovery
 
@@ -21,6 +21,14 @@ Open /today or /revision on the localhost URL printed by Next. The default is a 
 - To try recovery with a fresh demo, set today's availability to 10 minutes and the next three dates to 20 minutes each. Confirm each change. Check the proposed time increase, deadline extension or smaller scope. Deferred work stays listed separately.
 - Manual moves are prioritised. The recovery function handles independent, pre-expanded sessions as whole blocks. It preserves completed and partial effort and balances displaced sessions against remaining space. It does not guarantee optimal packing.
 - Log actual time with Done to supply optional observations. Estimates use the last nine comparable results once at least three are available, bounded between half and twice the original estimate. Group defaults to the goal when no comparison group is supplied.
+
+## Phase 5 revision
+
+- Add a card for any subject. Leave the studied box unchecked to keep new material out of practice. Open Card library to pause or mark a card studied.
+- Save one practice schedule. Filter by topic, worksheet or source, and difficulty. Choose daily, alternate days or weekly, starting on the save date. The count is a cap. Due cards appear oldest first, with equal dates shuffled consistently for each study day. Clear the schedule to see all eligible cards.
+- A miss resets the interval to 1 day. Full recall starts at 3 days and progresses to 7, 14 and 30. Partial recall steps down one interval, with a minimum of 1 day. The next eligible date respects the practice schedule.
+- Missed and partial answers appear in the notebook. Notes and retry results persist in the same browser. Quick retries do not change the scheduled review or accuracy.
+- Insights can import [topicMastery](../../packages/planner/src/mastery.ts) from the planner entry point. Pass topic names and dated ratings. Full recall divided by all scheduled attempts gives accuracy. Below five attempts there is no rating. Starting at five, 80% or higher is strong, 50% to below 80% is improving and lower scores are shaky. Older cards contribute only their last known rating.
 
 ## Backend handoff
 
@@ -32,7 +40,9 @@ Set NEXT_PUBLIC_PLANLY_API_BASE in .env.local to the trusted API root (for examp
 | --- | --- | --- |
 | GET /plan/today | — | TodayData with day and reviewed minutes |
 | POST /tasks/:id/events | eventId, studyDate and Action fields | Updated TodayData |
-| GET /reviews/due | — | ReviewData with date and cards |
+| GET /reviews/due | — | ReviewData with study date, complete card library including attempts and mistakes, and optional rule |
+| POST /reviews/cards | card for creation or update | Updated ReviewData |
+| POST /reviews/rule | rule or null to clear | Updated ReviewData |
 | POST /reviews/:id/attempts | eventId, studyDate and rating | Updated Card with due date and interval |
 | POST /plan/preview | studyDate and change | Before and after plans, recovery options and opaque token |
 | POST /plan/confirm | eventId and token | Updated TodayData with recovery options |
@@ -46,3 +56,5 @@ See [API adapter](lib/api.ts), [day and session types](lib/model.ts), [actions](
 Run npm test, npm run typecheck and npm run build. To run npm run smoke, start a demo build in a second terminal with npm run start -- -p 3113. The smoke script uses a fresh headless Chrome context at 390 and 1280 pixels. Override CHROME_PATH or PLANLY_URL as needed.
 
 Run `node tests/recovery-smoke.mjs` against the same demo preview to verify carryover, the cutoff, leave, cancellation, refresh and all three recovery choices.
+
+Run `node tests/revision-smoke.mjs` for the French workbook, weekly scheduling, notebook and mastery checks. All browser checks require the demo preview.

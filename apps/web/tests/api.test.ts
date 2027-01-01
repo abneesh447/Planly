@@ -7,7 +7,7 @@ import {practice,record} from "../lib/cards.ts";
 import {preview} from "../lib/recovery.ts";
 import {apply} from "../lib/actions.ts";
 
-test("HTTP adapter uses all six agreed routes and propagates server errors",async()=>{
+test("HTTP adapter uses all eight proposed routes and propagates server errors",async()=>{
   const date="2027-01-01";
   const day=demo(date), cards=practice(date);
   const seen:string[]=[];
@@ -20,6 +20,8 @@ test("HTTP adapter uses all six agreed routes and propagates server errors",asyn
     res.setHeader("Content-Type","application/json");
     if(route==="GET /plan/today")return res.end(JSON.stringify({day,reviewed:0}));
     if(route==="GET /reviews/due")return res.end(JSON.stringify({date,cards}));
+    if(route==="POST /reviews/cards")return res.end(JSON.stringify({date,cards:[...cards,body.card]}));
+    if(route==="POST /reviews/rule")return res.end(JSON.stringify({date,cards,rule:body.rule}));
     if(route==="POST /tasks/pairs/events"&&body.eventId==="a"&&body.studyDate===date)
       return res.end(JSON.stringify({day:apply(day,"pairs",body),reviewed:0}));
     if(route==="POST /reviews/lower/attempts"&&body.eventId==="b"&&body.studyDate===date)
@@ -45,6 +47,10 @@ test("HTTP adapter uses all six agreed routes and propagates server errors",asyn
     assert.equal(draft.after.budget,40);
     assert.equal((await client.confirm(draft,"confirmed")).day.budget,40);
     await assert.rejects(client.confirm({...draft,token:"obsolete"},"old"),/409/);
-    assert.equal(seen.length,8);
+    const rule={start:date,topic:"French",source:"Unit 4",every:7,limit:3,difficulty:"Easy"};
+    assert.deepEqual((await client.saveRule(rule)).rule,rule);
+    const card={...cards[0]!,id:"workbook",topic:"French",question:"Livre?",answer:"Book"};
+    assert.deepEqual((await client.saveCard(card)).cards.at(-1),card);
+    assert.equal(seen.length,10);
   }finally{server.close()}
 });

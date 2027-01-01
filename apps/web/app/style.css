@@ -43,3 +43,18 @@ input[type=number]{width:100px}
 .comparison>div{background:#eef4ee;border-radius:12px;padding:12px}
 .comparison p{margin-top:5px}
 section[aria-label=Schedule] button:last-child:not(:first-child){background:#edf3ed;color:#175845}
+.library, .hero, .entry{overflow-wrap:anywhere}
+.library summary{font-size:16px;color:#155744}
+.library details{border-top:1px solid #dae1dd;padding-top:14px}
+.columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:8px 14px}
+.library :is(input:not([type=checkbox]),textarea,select){display:block;width:100%;margin-top:5px}
+.library textarea{min-height:76px;resize:vertical}
+.library label{margin-top:12px;font-weight:600;min-width:0}
+.library label :is(input,textarea,select){font-weight:400}
+.entry{padding:16px 0;border-bottom:1px solid #dae1dd}
+.entry button{margin-top:10px}
+.hero :is(p,h2){white-space:pre-wrap}
+.retry{background:#edf3ed;border-radius:14px;padding:18px;margin-top:16px}
+.retry h3,.retry button{margin-top:12px}
+.retry button+button{margin-left:4px}
+.library .entry p,.retry p{white-space:pre-wrap}
