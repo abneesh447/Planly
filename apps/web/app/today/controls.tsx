@@ -20,7 +20,7 @@ export default function Controls({day,first,rest,send}:{
       <button disabled={!rest.length} onClick={()=>setForm("swap")}>Swap</button>
     </div>
     <details><summary>Log actual time with Done</summary>
-      <label>Total minutes for this problem <input type="number" min="1" max="1440" value={actual} onChange={e=>setActual(e.target.value)}/></label>
+      <label>Total minutes for this task <input type="number" min="1" max="1440" value={actual} onChange={e=>setActual(e.target.value)}/></label>
       <p>Optional. Include earlier attempts. Three comparable results adjust future estimates.</p>
     </details>
     {form && <form className="actions" onSubmit={e=>{
