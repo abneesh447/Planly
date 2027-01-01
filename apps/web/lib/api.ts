@@ -1,10 +1,12 @@
+import {report,track} from "./metrics.ts";
+import type {WeeklyMetrics} from "../../../packages/planner/src/metrics.ts";
 import {preview,recovery,type Change,type Preview,type Choice} from "./recovery.ts";
 import {replan} from "./replan.ts";
 import {apply,type Action} from "./actions.ts";
 import {demo,studyDay,type Day} from "./model.ts";
 import {dueCards,type Rule,record,practice,reviewTime,type Card,type Rating} from "./cards.ts";
 
-export type TodayData = {day:Day; reviewed:number; options?:Choice[]};
+export type TodayData = {day:Day; reviewed:number; options?:Choice[]; weekly?:WeeklyMetrics};
 export type ReviewData = {date:string; cards:Card[]; rule?:Rule};
 export const base=process.env.NEXT_PUBLIC_PLANLY_API_BASE?.replace(/\/$/,"") || "";
 
@@ -52,6 +54,11 @@ function localRule():Rule|undefined{
 function sameDay(date:string){
   if(date!==studyDay())throw new Error("A new study day has started. Reload to update your plan.");
 }
+function persist(day:Day,reviewed:number):TodayData{
+  localStorage.setItem("planly-demo-"+day.date,JSON.stringify(day));
+  const weekly=report(day.date,localCards(day.date),key=>localStorage.getItem(key));
+  return {day,reviewed,weekly,options:recovery(day,reviewed)};
+}
 const local={
   async preview(day:Day,change:Change){
     sameDay(day.date);
@@ -63,8 +70,7 @@ const local={
     sameDay(result.before.date);
     const current=await local.today();
     if(JSON.stringify(current.day)!==JSON.stringify(result.before))throw new Error("Plan changed. Reload and preview again.");
-    localStorage.setItem("planly-demo-"+result.after.date,JSON.stringify(result.after));
-    return {day:result.after,reviewed:current.reviewed,options:result.options};
+    return persist(track(result.after,current.day),current.reviewed);
   },
   async today():Promise<TodayData>{
     const date=studyDay();
@@ -73,8 +79,7 @@ const local={
     const day:Day=saved?JSON.parse(saved):demo(date);
     const {reviewed,reserved}=reviewTime(localCards(date),date,localRule());
     const updated=replan({...day,reserved},date,reviewed);
-    localStorage.setItem("planly-demo-"+date,JSON.stringify(updated));
-    return {day:updated,reviewed,options:recovery(updated,reviewed)};
+    return persist(track(updated,day),reviewed);
   },
   async saveRule(rule:Rule|null){
     if(rule)localStorage.setItem("planly-rule",JSON.stringify(rule));
@@ -95,13 +100,12 @@ const local={
     const date=studyDay();
     return {date,cards:localCards(date),rule:localRule()};
   },
-  async task(day:Day,id:string,event:Action){
+  async task(day:Day,id:string,event:Action,eventId:string){
     sameDay(day.date);
     const current=await local.today();
     if(JSON.stringify(day)!==JSON.stringify(current.day))throw new Error("Plan changed. Reload this page.");
     const updated=replan(apply(day,id,event),day.date,current.reviewed);
-    localStorage.setItem("planly-demo-"+updated.date,JSON.stringify(updated));
-    return {...current,day:updated,options:recovery(updated,current.reviewed)};
+    return persist(track(updated,day,{id,event,eventId}),current.reviewed);
   },
   async attempt(card:Card,date:string,rating:Rating){
     sameDay(date);

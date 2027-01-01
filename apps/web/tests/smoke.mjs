@@ -18,6 +18,8 @@ try{
     await button("Partial");await page.getByLabel("Minutes completed").fill("10");
     await button("Save");await check("15 min ·");
     await button("Stuck");await check("Retry step");
+    await page.getByText("Log actual time with Done",{exact:true}).click();
+    await page.getByLabel("Total minutes for this task").fill("30");
     await button("Done");await check("7 / 10 complete");
     await page.reload();await check("1 completed today");
     await button("Swap");await button("Save");
@@ -33,6 +35,16 @@ try{
     await button("Reveal answer");await button("Got it");await check("All caught up");
     await page.getByRole("link",{name:"Today",exact:true}).click();
     await check("10 min done");await fits();
+    const week=page.getByRole("region",{name:"Weekly summary"});
+    await week.getByText("Review the week").click();
+    await week.getByText("30 min logged",{exact:false}).waitFor();
+    await week.getByText("1 skip across 1 task",{exact:false}).waitFor();
+    await week.getByText("Average error 5.0 min",{exact:false}).waitFor();
+    await week.getByText("Binary search · 0/1 recalled",{exact:false}).waitFor();
+    assert.equal(await week.locator("tbody tr").count(),7);
+    await fits();
+    await page.reload();
+    await week.getByText("30 min logged",{exact:false}).waitFor();
     assert.deepEqual(errors,[]);
     console.log(width+"px passed");
     await page.close();

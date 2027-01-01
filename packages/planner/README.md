@@ -62,3 +62,24 @@ Ten of twenty array problems are already done. Each remaining problem takes ten 
 - Work spreads across eligible dates. If a long session cannot fit, the planner tries a compact schedule and uses it only if shortfalls improve without making another goal worse. This heuristic cannot guarantee the optimal packing of every combination.
 - Weekly targets count work separately from review minutes. `issues` identifies blocked tasks, units that cannot fit and capacity shortfalls. Shortfall minutes measure unscheduled work, not necessarily the minimum extra time needed to rearrange sessions.
 - `finishDate` is the scheduled completion. `expectedFinish` may include late work. Positive `daysAhead` means early, negative means late. Spending buffer flags an otherwise feasible goal as at risk. A missing projection reports insufficient availability when the horizon cannot establish a finish.
+
+## Phase 6 · Weekly metrics
+
+Run `npm run week` here to print the report from [the seven-day fixture](fixtures/week.ts). The [assertions](tests/metrics.test.ts) can be used by Abneesh to verify the weekly endpoint and Shreyash to check Insights.
+
+- Import `weeklyMetrics(start, events)` and the `MetricEvent` and `WeeklyMetrics` types from the planner entry point. Resolve timestamped events with `studyDateAt(instant, timeZone, cutoffHour)` before aggregating. The window includes start and the six following local study dates. Keep same-day events in chronological order.
+- Supply a stable event ID across retries and a stable session ID across rescheduling. Each recurring occurrence needs its own session ID. The first plan event for each session sets the baseline. A second assignment within the same window does not add more planned time.
+- Send incremental minutes for partial work and the final increment for done. Use null when no final time was recorded. Only include a comparison when the actual total for the full session is known. Mean absolute error compares those pairs, including time logged before the window if the session began earlier.
+- Completion percentage covers planned sessions only. Unplanned completions still count toward pace. Carryover excludes explicitly deferred sessions. An active day contains logged effort, a completion or a scheduled review. A skip by itself does not count.
+- Forecast change compares the first and last observations per goal. Positive days mean later, negative days mean earlier. Missing estimates or a single observation give null. Supply scheduled review attempts only for weekly mastery. Notebook retries do not affect accuracy.
+
+| Seven-day fixture, 4–10 January 2027 | Expected |
+| --- | --- |
+| Planned / completed / unfinished | 5 / 3 / 2 |
+| Active days / completion | 6 / 60% |
+| Planned minutes / explicitly logged minutes | 150 / 50 |
+| Completed without final duration | 1 |
+| Timed pairs / mean absolute error | 2 / 5 minutes |
+| Skip events / distinct skipped sessions | 3 / 2 |
+| Forecast | 2 days later |
+| French / Geography recall | 2 of 3 / 0 of 1 |

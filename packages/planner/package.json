@@ -6,6 +6,7 @@
   "engines": { "node": ">=22.18" },
   "scripts": {
     "test": "node --test tests/*.test.ts",
+    "week": "node fixtures/week-demo.ts",
     "demo": "node fixtures/demo.ts",
     "typecheck": "tsc --noEmit"
   },

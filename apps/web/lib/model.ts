@@ -1,3 +1,4 @@
+import type {MetricEvent} from "../../../packages/planner/src/metrics.ts";
 import { buildPlan, studyDateAt } from "../../../packages/planner/src/index.ts";
 
 export function shift(date:string, n:number) {
@@ -15,6 +16,7 @@ export type Session = {
   id:string; title:string; stuck?:boolean; pinned?:boolean; original?:number; group?:string; date:string; minutes:number; remaining:number; reason:string; hint:string;
 };
 export type Day = {
+  metrics?:MetricEvent[];
   date:string; active?:string; spent:number; budget:number; reserved:number; sessions:Session[];
   samples?:{group:string;planned:number;actual:number}[];
   deferred?:Session[];

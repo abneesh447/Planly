@@ -1,4 +1,4 @@
-# Planly web · Phase 5
+# Planly web · Phase 6
 
 Use Node 22.18+ or Node 24+ and npm. Run from apps/web.
 
@@ -58,3 +58,7 @@ Run npm test, npm run typecheck and npm run build. To run npm run smoke, start a
 Run `node tests/recovery-smoke.mjs` against the same demo preview to verify carryover, the cutoff, leave, cancellation, refresh and all three recovery choices.
 
 Run `node tests/revision-smoke.mjs` for the French workbook, weekly scheduling, notebook and mastery checks. All browser checks require the demo preview.
+
+## Phase 6 · Today summary
+
+Open Today → Last 7 study days → Review the week. Demo snapshots include a per-day event list. The rolling window covers today and the previous six study dates. Older snapshots without events do not contribute invented task times or skips. Existing scheduled card ratings are included. In live mode the summary renders when the Today response includes the optional `weekly` property. See [the planner handoff](../../packages/planner/README.md#phase-6--weekly-metrics) for the shared calculation and fixture.

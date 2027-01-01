@@ -58,3 +58,7 @@ section[aria-label=Schedule] button:last-child:not(:first-child){background:#edf
 .retry h3,.retry button{margin-top:12px}
 .retry button+button{margin-left:4px}
 .library .entry p,.retry p{white-space:pre-wrap}
+.week{width:100%;font-size:clamp(11px,2.9vw,14px);margin:14px 0;border-collapse:collapse;text-align:right}
+.week :is(td,th){padding:7px 2px;border-bottom:1px solid #dae1dd}
+.week :is(td,th):first-child{text-align:left}
+section[aria-label="Weekly summary"]{overflow-wrap:anywhere}
