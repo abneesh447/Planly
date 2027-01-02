@@ -1,0 +1,210 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum GoalKind {
+  quantity
+  time
+  topic
+  recurring
+  project
+}
+
+enum Priority {
+  low
+  medium
+  high
+}
+
+enum Period {
+  day
+  week
+}
+
+enum Rating {
+  got
+  partial
+  missed
+}
+
+model User {
+  id          String         @id
+  preferences Preferences?
+  rules       Availability?
+  exceptions  DateOverride[]
+  leave       Leave[]
+  goals       Goal[]
+  plans       PlanVersion[]
+  cards       ReviewCard[]
+}
+
+model Preferences {
+  ownerId    String @id
+  owner      User   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  timeZone   String @default("UTC")
+  cutoffHour Int    @default(4)
+}
+
+model Availability {
+  ownerId        String @id
+  owner          User   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  dailyMinutes   Int    @default(60)
+  weekdayMinutes Int?
+  weekendMinutes Int?
+}
+
+model DateOverride {
+  ownerId String
+  owner   User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  date    DateTime @db.Date
+  minutes Int
+
+  @@id([ownerId, date])
+}
+
+model Leave {
+  ownerId String
+  owner   User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  date    DateTime @db.Date
+
+  @@id([ownerId, date])
+}
+
+model Goal {
+  ownerId        String
+  owner          User        @relation(fields: [ownerId], references: [id])
+  id             String      @default(uuid())
+  title          String
+  kind           GoalKind
+  priority       Priority
+  deadline       DateTime?   @db.Date
+  units          Int
+  unit           String
+  minutesPerUnit Int
+  period         Period?
+  archived       Boolean     @default(false)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  milestones     Milestone[]
+  tasks          Task[]
+
+  @@id([ownerId, id])
+  @@index([ownerId, archived, createdAt])
+}
+
+model Milestone {
+  ownerId  String
+  goalId   String
+  goal     Goal      @relation(fields: [ownerId, goalId], references: [ownerId, id])
+  id       String    @default(uuid())
+  title    String
+  deadline DateTime? @db.Date
+  tasks    Task[]
+
+  @@id([ownerId, goalId, id])
+}
+
+model Task {
+  ownerId        String
+  goalId         String
+  goal           Goal            @relation(fields: [ownerId, goalId], references: [ownerId, id])
+  milestoneId    String?
+  milestone      Milestone?      @relation(fields: [ownerId, goalId, milestoneId], references: [ownerId, goalId, id], onDelete: Restrict)
+  id             String          @default(uuid())
+  title          String
+  totalUnits     Int
+  minutesPerUnit Int
+  dependencies   Dependency[]    @relation("Task")
+  dependents     Dependency[]    @relation("Prerequisite")
+  allocations    Allocation[]
+  events         ProgressEvent[]
+  cards          ReviewCard[]
+
+  @@id([ownerId, id])
+}
+
+model Dependency {
+  ownerId        String
+  taskId         String
+  prerequisiteId String
+  task           Task   @relation("Task", fields: [ownerId, taskId], references: [ownerId, id])
+  prerequisite   Task   @relation("Prerequisite", fields: [ownerId, prerequisiteId], references: [ownerId, id])
+
+  @@id([ownerId, taskId, prerequisiteId])
+}
+
+model PlanVersion {
+  ownerId     String
+  owner       User         @relation(fields: [ownerId], references: [id])
+  version     Int
+  createdAt   DateTime     @default(now())
+  forecasts   Json
+  allocations Allocation[]
+
+  @@id([ownerId, version])
+}
+
+model Allocation {
+  ownerId   String
+  version   Int
+  plan      PlanVersion @relation(fields: [ownerId, version], references: [ownerId, version])
+  sessionId String
+  taskId    String
+  task      Task        @relation(fields: [ownerId, taskId], references: [ownerId, id])
+  date      DateTime    @db.Date
+  units     Int
+  minutes   Int
+
+  @@id([ownerId, version, sessionId])
+}
+
+model ProgressEvent {
+  ownerId    String
+  eventId    String
+  sessionId  String
+  taskId     String
+  task       Task     @relation(fields: [ownerId, taskId], references: [ownerId, id])
+  kind       String
+  recordedAt DateTime @default(now())
+  studyDate  DateTime @db.Date
+  minutes    Int?
+  units      Int      @default(0)
+
+  @@id([ownerId, eventId])
+  @@index([ownerId, studyDate])
+}
+
+model ReviewCard {
+  ownerId  String
+  owner    User            @relation(fields: [ownerId], references: [id])
+  id       String          @default(uuid())
+  taskId   String?
+  task     Task?           @relation(fields: [ownerId, taskId], references: [ownerId, id], onDelete: Restrict)
+  question String
+  answer   String?
+  topic    String
+  minutes  Int
+  due      DateTime        @db.Date
+  interval Int             @default(0)
+  attempts ReviewAttempt[]
+
+  @@id([ownerId, id])
+  @@index([ownerId, due])
+}
+
+model ReviewAttempt {
+  ownerId    String
+  eventId    String
+  cardId     String
+  card       ReviewCard @relation(fields: [ownerId, cardId], references: [ownerId, id])
+  studyDate  DateTime   @db.Date
+  rating     Rating
+  recordedAt DateTime   @default(now())
+
+  @@id([ownerId, eventId])
+}

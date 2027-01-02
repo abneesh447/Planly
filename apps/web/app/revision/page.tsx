@@ -1,4 +1,5 @@
 "use client";
+import { Header } from "../header";
 import {useEffect,useState} from "react";
 import {label} from "../../lib/model.ts";
 import {Notebook} from "./notebook.tsx";
@@ -49,7 +50,7 @@ export default function Revision(){
     finally{setBusy(false)}
   }
   return <main>
-    <header><b>Planly</b><nav><a href="/today">Today</a><a href="/sheets">Sheets</a><a aria-current="page" href="/revision">Revision</a></nav><small>{base?"Live":"Demo"}</small></header>
+    <Header current="Revision" mode={base?"Live":"Demo"} />
     <div className="heading"><h1>Revision</h1><span>{label(date)} · {due.length} due</span></div>
     {sheet&&<p>Worksheet · {sheet} · {pool.length} completed · <a href="/revision">Clear filter</a></p>}
     {rule&&<p>{rule.topic||"All topics"} · {rule.source||"All sources"} · {rule.difficulty||"All levels"} · Up to {rule.limit} {rule.every===1?"daily":rule.every===2?"every other day":"weekly"}</p>}

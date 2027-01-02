@@ -1,4 +1,5 @@
 "use client";
+import { Header } from "../header";
 import {useEffect, useState} from "react";
 import {label,shift,type Day} from "../../lib/model.ts";
 
@@ -44,7 +45,7 @@ export default function Today(){
   const revisionMinutes=Math.min(left,day.reserved);
   const tomorrow=day.sessions.find(t=>t.date===shift(day.date,1) && t.remaining);
   return <main>
-    <header><b>Planly</b><nav><a aria-current="page" href="/today">Today</a><a href="/sheets">Sheets</a><a href="/revision">Revision</a></nav><small>{base?"Live":"Demo"}</small></header>
+    <Header current="Today" mode={base?"Live":"Demo"} />
     <div className="heading"><h1>Today</h1><span>{label(day.date)} · {left} min left</span></div>
     <section className="hero">
       <small>{first ? "Focus first" : !day.budget?"Day off":revisionMinutes?"Study queue clear":"Day complete"}</small>

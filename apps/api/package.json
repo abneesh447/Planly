@@ -1,0 +1,27 @@
+{
+  "name": "@planly/api",
+  "private": true,
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "generate": "prisma generate",
+    "migrate": "prisma migrate deploy",
+    "seed": "npm run build && node --env-file=.env dist/apps/api/prisma/seed.js",
+    "build": "tsc",
+    "start": "node --env-file=.env dist/apps/api/src/main.js",
+    "test": "npm run build && node --env-file=.env --test dist/apps/api/tests/*.test.js"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.1.0",
+    "@nestjs/core": "^11.1.0",
+    "@nestjs/platform-express": "^11.1.0",
+    "@prisma/client": "~6.19.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "prisma": "~6.19.0",
+    "typescript": "~5.9.3"
+  }
+}

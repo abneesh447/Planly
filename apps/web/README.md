@@ -9,6 +9,10 @@ npm run dev
 
 Open /today or /revision on the localhost URL printed by Next. The default is a local demo. It uses the browser's time zone, a 4 AM cutoff and a sample goal. The focus timer survives a reload in the same tab. The demo stores daily snapshots and review cards in browser storage. Reload after the cutoff to carry remaining minutes into the next study day. The most recent snapshot is reused, including existing Phase 3 progress.
 
+## Goals and Profile · Phase 1
+
+Use the [local API setup](../api/README.md) for /goals and /profile. Both routes save to PostgreSQL and use separate development credentials. Open http://127.0.0.1:3000/goals with the API running, then connect with either fixture key. The Profile route currently hosts the availability editor. Today, Revision and Sheets keep using the demo described below until their API endpoints are ready.
+
 ## Review the flow
 
 1. Start Two Sum II, pause and refresh. Resume and record 10 minutes using Partial. The session should have 15 minutes left.

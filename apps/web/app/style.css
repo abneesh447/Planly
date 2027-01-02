@@ -76,3 +76,10 @@ section[aria-label="Weekly summary"]{overflow-wrap:anywhere}
 .simulation summary{color:#155744}
 section[aria-label=Schedule]{overflow-wrap:anywhere}
 section[aria-label=Schedule] .simulation button[type=submit]{background:#175845;color:white}
+
+.study section{overflow-wrap:anywhere}
+.study .row+h3{font-size:21px;margin-top:8px}
+.study .exception{align-items:flex-end;justify-content:flex-start;gap:10px}
+.study .exception label{flex:1 1 160px}
+.study .exception button{margin-top:10px}
+@media(max-width:580px){header nav{order:3;width:100%;justify-content:space-between;gap:8px;font-size:14px}}

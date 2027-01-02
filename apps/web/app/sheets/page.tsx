@@ -1,4 +1,5 @@
 "use client";
+import { Header } from "../header";
 import {useEffect,useState} from "react";
 import {api,base,type ReviewData} from "../../lib/api.ts";
 import {sheetCards,normalize} from "../../lib/sheets.ts";
@@ -46,7 +47,7 @@ export default function Sheets(){
   const eligible=filtered.filter(c=>c.sheet!.completed&&c.studied!==false);
   const params=new URLSearchParams({sheet:selected,topic,difficulty});
   return <main>
-    <header><b>Planly</b><nav><a href="/today">Today</a><a aria-current="page" href="/sheets">Sheets</a><a href="/revision">Revision</a></nav><small>{base?"Live":"Demo"}</small></header>
+    <Header current="Sheets" mode={base?"Live":"Demo"} />
     <div className="heading"><h1>My sheets</h1>
       {data&&editor===null&&<button onClick={()=>{edit("");setNotice("");setError("")}}>+ Add sheet</button>}
     </div>
